@@ -42,14 +42,20 @@ try:
             continue
 
         # Ensure MQTT connectivity
+        was_online = mqtt.connected
+
         if not mqtt.ensure_connection():
 
             time.sleep(MQTT_RETRY_DELAY)
 
             continue
 
-        # Location / ISP lookup (cached; only calls the URL when due)
-        location.update(wifi.get_ip())
+        # Device just came (back) online -> fetch location again
+        if not was_online:
+            location.refresh_now()
+
+        # Location lookup: cached, URL only called when due
+        location.update()
 
         now = time.ticks_ms()
 

@@ -9,29 +9,33 @@ except ImportError:
 from config import (
     LOCATION_LOOKUP_URL,
     LOCATION_REFRESH_INTERVAL,
-    LOCATION_RETRY_INTERVAL
+    LOCATION_RETRY_INTERVAL,
+    LOCATION_TIMEOUT
 )
 
 
 class LocationManager:
     """Looks up city / region / country / ISP / public IP from LOCATION_LOOKUP_URL.
 
-    The result is cached and refreshed every LOCATION_REFRESH_INTERVAL
-    seconds, or immediately when the local IP changes (e.g. Wi-Fi
-    reconnect). A failed lookup is retried after LOCATION_RETRY_INTERVAL.
+    The result is cached and the URL is only called:
+      - right after the device comes (back) online -> refresh_now()
+      - every LOCATION_REFRESH_INTERVAL seconds while it stays online
+      - every LOCATION_RETRY_INTERVAL seconds while lookups are failing
     """
 
     def __init__(self):
         self.location = None
         self.isp_info = {}
-        self.last_local_ip = None
         self.last_attempt = None
         self.last_success = None
 
-    def _due(self, local_ip):
+    def refresh_now(self):
+        """Force a lookup on the next update() (call after reconnecting)."""
 
-        if local_ip != self.last_local_ip:
-            return True
+        self.last_attempt = None
+        self.last_success = None
+
+    def _due(self):
 
         now = time.ticks_ms()
 
@@ -47,15 +51,11 @@ class LocationManager:
             >= LOCATION_REFRESH_INTERVAL * 1000
         )
 
-    def update(self, local_ip):
+    def update(self):
 
-        if local_ip is None or not self._due(local_ip):
+        if not self._due():
             return
 
-        if local_ip != self.last_local_ip:
-            self.last_success = None
-
-        self.last_local_ip = local_ip
         self.last_attempt = time.ticks_ms()
 
         response = None
@@ -63,7 +63,7 @@ class LocationManager:
         try:
             gc.collect()
 
-            response = requests.get(LOCATION_LOOKUP_URL, timeout=10)
+            response = requests.get(LOCATION_LOOKUP_URL, timeout=LOCATION_TIMEOUT)
             data = response.json()
 
             if data.get("status") != "success":

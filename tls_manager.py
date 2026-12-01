@@ -1,7 +1,9 @@
 import ssl
+import time
+
 import ntptime
 
-from config import MQTT_CA_CERT
+from config import MQTT_CA_CERT, NTP_SERVERS, NTP_TIMEOUT
 
 
 class TLSManager:
@@ -15,20 +17,31 @@ class TLSManager:
         if self.time_synced:
             return True
 
-        try:
-            print("Synchronizing time...")
+        ntptime.timeout = NTP_TIMEOUT
 
-            ntptime.settime()
+        for host in NTP_SERVERS:
+            try:
+                print("Synchronizing time with", host, "...")
 
-            self.time_synced = True
+                ntptime.host = host
+                ntptime.settime()
 
-            print("Time synchronized")
+                self.time_synced = True
 
+                print("Time synchronized:", time.gmtime())
+
+                return True
+
+            except Exception as error:
+                print("NTP error (" + host + "):", error)
+
+        # All servers failed. If the RTC already holds a valid time
+        # (e.g. after a soft reset), it is good enough for TLS.
+        if time.gmtime()[0] >= 2025:
+            print("NTP unavailable, using existing RTC time:", time.gmtime())
             return True
 
-        except Exception as error:
-            print("NTP error:", error)
-            return False
+        return False
 
     def create_context(self):
 

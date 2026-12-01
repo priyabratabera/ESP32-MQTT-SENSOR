@@ -2,6 +2,7 @@ import json
 
 from umqtt.simple import MQTTClient
 from tls_manager import TLSManager
+from message_counter import MessageCounter
 
 from config import (
     DEVICE_ID,
@@ -21,7 +22,7 @@ class MQTTManager:
         self.client = None
         self.connected = False
         self.tls = TLSManager()
-        self.message_id = 0
+        self.message_counter = MessageCounter()
 
     def connect(self):
 
@@ -102,8 +103,7 @@ class MQTTManager:
 
         try:
             if isinstance(message, dict):
-                self.message_id += 1
-                message["message_id"] = self.message_id
+                message["message_id"] = self.message_counter.next()
                 message = json.dumps(message)
 
             if isinstance(message, str):
