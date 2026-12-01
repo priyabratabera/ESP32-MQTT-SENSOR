@@ -1,0 +1,19 @@
+# Local credentials (see config.example.py)
+config.py
+
+# Firmware / flash dumps
+*.bin
+
+# Certificates
+mqtt-ca.pem
+mqtt-ca.der
+
+# Python / editor / OS
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+typings/
+Untitled
+main_backup.py

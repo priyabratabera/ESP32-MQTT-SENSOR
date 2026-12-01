@@ -1,0 +1,22 @@
+# Editor/linter settings for this MicroPython (ESP32) project.
+
+[tool.basedpyright]
+# MicroPython type stubs are installed into ./typings (see README note below).
+# stubPath is searched BEFORE the desktop-Python stdlib, so MicroPython's
+# versions of time, os, etc. (with ticks_ms, ticks_diff, ...) win.
+#   Reinstall with:
+#   .venv/bin/pip install -U --target ./typings --no-user micropython-esp32-esp32_generic-stubs
+stubPath = "typings"
+venvPath = "."
+venv = ".venv"
+exclude = ["typings", ".venv"]
+# Stubs have no source on the PC (modules live on the board) — expected.
+reportMissingModuleSource = false
+
+[tool.ruff]
+extend-exclude = ["typings"]
+
+[tool.ruff.lint.isort]
+# MicroPython built-ins: treat as standard library so they sort with `time`.
+extra-standard-library = ["machine", "network", "micropython", "esp", "esp32", "umqtt"]
+known-first-party = ["config", "wifi_manager"]
