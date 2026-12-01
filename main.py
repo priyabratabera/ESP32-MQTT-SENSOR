@@ -3,6 +3,7 @@ import time
 from wifi_manager import WiFiManager
 from sensor_manager import SensorManager
 from mqtt_manager import MQTTManager
+from location_manager import LocationManager
 
 from config import (
     DEVICE_ID,
@@ -18,6 +19,7 @@ from config import (
 wifi = WiFiManager()
 sensor = SensorManager()
 mqtt = MQTTManager()
+location = LocationManager()
 
 last_sensor_read = time.ticks_ms()
 last_heartbeat = time.ticks_ms()
@@ -46,6 +48,9 @@ try:
 
             continue
 
+        # Location / ISP lookup (cached; only calls the URL when due)
+        location.update(wifi.get_ip())
+
         now = time.ticks_ms()
 
         # Sensor telemetry
@@ -62,6 +67,9 @@ try:
 
                 if data is not None:
 
+                    location_info = dict(location.get_location() or {})
+                    location_info["local_ip"] = wifi.get_ip()
+
                     payload = {
                         "device_id": DEVICE_ID,
                         "sensor_type": SENSOR_TYPE,
@@ -69,6 +77,7 @@ try:
                         "humidity": data["humidity"],
                         "wifi_connected": True,
                         "rssi": wifi.get_signal_strength(),
+                        "location": location_info,
                         "timestamp": time.time()
                     }
 

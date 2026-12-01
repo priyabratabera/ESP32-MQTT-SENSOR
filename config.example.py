@@ -49,3 +49,8 @@ MQTT_HEARTBEAT_TOPIC = MQTT_BASE_TOPIC + "/heartbeat"
 MQTT_COMMAND_TOPIC = MQTT_BASE_TOPIC + "/commands"
 MQTT_ACK_TOPIC = MQTT_BASE_TOPIC + "/ack"
 MQTT_ERROR_TOPIC = MQTT_BASE_TOPIC + "/errors"
+
+# Location / ISP lookup (IP geolocation, free tier: HTTP only, 45 req/min)
+LOCATION_LOOKUP_URL = "http://ip-api.com/json/?fields=status,message,country,regionName,city,isp,query"
+LOCATION_REFRESH_INTERVAL = 3600
+LOCATION_RETRY_INTERVAL = 60

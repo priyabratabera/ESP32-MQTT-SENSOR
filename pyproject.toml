@@ -18,5 +18,5 @@ extend-exclude = ["typings"]
 
 [tool.ruff.lint.isort]
 # MicroPython built-ins: treat as standard library so they sort with `time`.
-extra-standard-library = ["machine", "network", "micropython", "esp", "esp32", "umqtt"]
+extra-standard-library = ["machine", "network", "micropython", "esp", "esp32", "umqtt", "ubinascii"]
 known-first-party = ["config", "wifi_manager"]
