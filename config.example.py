@@ -19,7 +19,7 @@ SENSOR_TYPE = "DHT22"
 
 MQTT_BROKER = "your-mqtt-broker-host"
 MQTT_PORT = 8883
-MQTT_HEARTBEAT_INTERVAL = 2
+MQTT_HEARTBEAT_INTERVAL = 1  # the dashboard shows OFFLINE after ~2 s of silence
 # Incoming command checking
 MQTT_COMMAND_CHECK_INTERVAL_MS = 50
 
@@ -64,3 +64,25 @@ NTP_TIMEOUT = 3
 # block of MESSAGE_ID_SAVE_EVERY messages to limit flash wear.
 MESSAGE_ID_FILE = "/message_id.txt"
 MESSAGE_ID_SAVE_EVERY = 100
+
+# Dashboard on/off button: OFF = standby (no telemetry, heartbeat "STANDBY").
+# State is saved to flash so it survives reboots. LED shows the state
+# (GPIO 2 = on-board LED on most ESP32 dev boards; None to disable).
+POWER_STATE_FILE = "/power_state.txt"
+POWER_LED_PIN = 2
+
+# The four LEDs switched from the dashboard, in order: red, green, blue, white.
+# Also the AUTO-mode chase order (one LED at a time, LED_CHASE_STEP_MS each).
+# All LEDs are off after boot (MANUAL mode). See led_controller.py.
+LED_PINS = (5, 18, 19, 22)
+LED_CHASE_STEP_MS = 1000
+
+# Sensor faults: one retry per reading, and failures are published to
+# MQTT_ERROR_TOPIC (first failure, then at most once per interval).
+SENSOR_RETRY_DELAY_MS = 2200  # DHT sensors need ~2 s between reads
+SENSOR_ERROR_REPORT_INTERVAL = 60
+
+# RESTART / REBOOT command: the last restart's message_id is saved so a
+# retained RESTART can't cause a reboot loop.
+RESTART_STATE_FILE = "/restart_id.txt"
+RESTART_GUARD_SECONDS = 60

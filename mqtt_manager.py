@@ -12,7 +12,8 @@ from config import (
     MQTT_USERNAME,
     MQTT_PASSWORD,
     MQTT_KEEPALIVE,
-    MQTT_STATUS_TOPIC
+    MQTT_STATUS_TOPIC,
+    MQTT_COMMAND_TOPIC
 )
 
 
@@ -23,6 +24,7 @@ class MQTTManager:
         self.connected = False
         self.tls = TLSManager()
         self.message_counter = MessageCounter()
+        self.message_handler = None
 
     def connect(self):
 
@@ -64,6 +66,15 @@ class MQTTManager:
             self.connected = True
 
             print("Oracle MQTT connected")
+
+            # Commands from the dashboard (re-subscribed on every reconnect)
+            if self.message_handler is not None:
+                self.client.set_callback(self.message_handler)
+
+                if not self.subscribe(MQTT_COMMAND_TOPIC, qos=1):
+                    return False
+
+                print("Subscribed to", MQTT_COMMAND_TOPIC)
 
             return self.publish(
                 MQTT_STATUS_TOPIC,
@@ -150,10 +161,13 @@ class MQTTManager:
 
             return False
 
-    def set_callback(self, callback):
+    def set_message_handler(self, handler):
+        """handler(topic, msg) for messages on MQTT_COMMAND_TOPIC."""
+
+        self.message_handler = handler
 
         if self.client:
-            self.client.set_callback(callback)
+            self.client.set_callback(handler)
 
     def check_messages(self):
 

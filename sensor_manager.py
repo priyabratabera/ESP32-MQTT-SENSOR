@@ -1,9 +1,12 @@
+import time
+
 import dht
 from machine import Pin
 
 from config import (
     SENSOR_PIN,
-    SENSOR_TYPE
+    SENSOR_TYPE,
+    SENSOR_RETRY_DELAY_MS
 )
 
 
@@ -26,7 +29,10 @@ class SensorManager:
                 "Unsupported sensor type"
             )
 
-    def read_data(self):
+        # Why the last read_data() returned None: (code, detail)
+        self.last_error = None
+
+    def _read_once(self):
 
         try:
             self.sensor.measure()
@@ -34,22 +40,38 @@ class SensorManager:
             temperature = self.sensor.temperature()
             humidity = self.sensor.humidity()
 
-            if not self.validate_data(
-                temperature, humidity
-            ):
-                print("Invalid sensor data")
-                return None
-
-            return {
-                "temperature": temperature,
-                "humidity": humidity
-            }
-
         except OSError as error:
+            code = "SENSOR_TIMEOUT" if "ETIMEDOUT" in str(error) else "SENSOR_READ_ERROR"
+            return None, (code, str(error))
 
-            print("Sensor error:", error)
+        if not self.validate_data(temperature, humidity):
+            detail = "temperature={} humidity={}".format(temperature, humidity)
+            return None, ("SENSOR_INVALID_DATA", detail)
 
-            return None
+        return {
+            "temperature": temperature,
+            "humidity": humidity
+        }, None
+
+    def read_data(self):
+        """Read the sensor, retrying once. None on failure (see last_error)."""
+
+        data, error = self._read_once()
+
+        if error is not None:
+            print("Sensor error:", error[1], "- retrying")
+
+            # DHT sensors need ~2 s between reads
+            time.sleep_ms(SENSOR_RETRY_DELAY_MS)
+
+            data, error = self._read_once()
+
+            if error is not None:
+                print("Sensor error:", error[1])
+
+        self.last_error = error
+
+        return data
 
     def validate_data(self, temperature, humidity):
 
